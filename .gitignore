@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.claude/settings.local.json
+dist/
+instalacao.html
+# Base_modelos: projetos originais são baixados localmente (veja Base_modelos/README.md)
+/Base_modelos/*/
+/Base_modelos/.baixados

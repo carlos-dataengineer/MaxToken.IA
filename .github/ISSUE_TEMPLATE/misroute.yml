@@ -1,0 +1,20 @@
+name: 🎯 Roteamento errado
+description: Um pedido foi classificado no nível errado
+labels: [calibration]
+body:
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Pedido (sem dados sensíveis)
+    validations:
+      required: true
+  - type: input
+    id: got
+    attributes:
+      label: Nível recebido
+      placeholder: "L2 -> haiku"
+  - type: input
+    id: want
+    attributes:
+      label: Nível esperado
+      placeholder: "L4 -> opus"

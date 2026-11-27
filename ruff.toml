@@ -1,0 +1,10 @@
+# Lint do MaxToken.IA (rodado no CI). Somente biblioteca padrão; estilo compacto é intencional.
+target-version = "py39"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B"]
+# E401/E701/E702: imports e comandos curtos na mesma linha são usados de propósito em scripts pequenos.
+# E731: lambdas atribuídas em formatação local.
+# B007: variáveis do laço em classify.py são lidas depois do `break`.
+ignore = ["E501", "E401", "E701", "E702", "E731", "B007"]

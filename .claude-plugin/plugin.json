@@ -1,0 +1,20 @@
+{
+  "name": "maxtoken",
+  "displayName": "MaxToken.IA",
+  "version": "0.1.0",
+  "description": "Claude primeiro: escolhe o modelo Claude certo pela complexidade do projeto e da tarefa, e so recorre a outros modelos (via OmniRoute) quando o limite do Claude estoura - sempre avisando.",
+  "license": "MIT",
+  "keywords": [
+    "routing",
+    "tokens",
+    "cost",
+    "omniroute",
+    "fallback"
+  ],
+  "author": {
+    "name": "carlos-dataengineer",
+    "url": "https://github.com/carlos-dataengineer"
+  },
+  "homepage": "https://github.com/carlos-dataengineer/MaxToken.IA",
+  "repository": "https://github.com/carlos-dataengineer/MaxToken.IA"
+}

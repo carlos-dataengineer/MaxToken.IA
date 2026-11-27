@@ -1,0 +1,27 @@
+name: Release
+
+# Gera o pacote da versão (.zip + SHA-256) e anexa à release publicada.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes
+        run: python3 -m unittest discover -s tests
+      - name: Versão do plugin bate com a tag
+        run: |
+          v=$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')
+          [ "v$v" = "${{ github.event.release.tag_name }}" ] || { echo "plugin.json tem $v, tag é ${{ github.event.release.tag_name }}"; exit 1; }
+      - name: Gerar pacote
+        run: scripts/build_release.sh dist
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber

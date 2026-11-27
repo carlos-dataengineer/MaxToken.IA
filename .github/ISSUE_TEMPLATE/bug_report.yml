@@ -1,0 +1,24 @@
+name: 🐛 Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu?
+      description: Inclua a saída do terminal (rode com MT_DEBUG=1).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que você esperava?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+  - type: input
+    id: versions
+    attributes:
+      label: Versões
+      placeholder: "Claude Code 2.x · maxtoken 0.1.0 · Python 3.x · SO"

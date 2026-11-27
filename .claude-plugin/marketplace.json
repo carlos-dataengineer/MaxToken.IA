@@ -1,0 +1,15 @@
+{
+  "name": "maxtoken-marketplace",
+  "owner": {
+    "name": "carlos-dataengineer",
+    "url": "https://github.com/carlos-dataengineer"
+  },
+  "plugins": [
+    {
+      "name": "maxtoken",
+      "source": "./",
+      "description": "Roteador Claude-first com fallback OmniRoute"
+    }
+  ],
+  "description": "MaxToken.IA: Claude primeiro, modelo certo por complexidade e fallback avisado via OmniRoute."
+}
