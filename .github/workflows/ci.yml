@@ -27,6 +27,28 @@ jobs:
       - name: Ruff
         run: pip install ruff && ruff check scripts tests skills
       - name: ShellCheck
-        run: shellcheck bin/maxtoken install.sh
+        run: shellcheck bin/maxtoken install.sh scripts/mt-python
       - name: Instalador (simulação)
         run: ./install.sh --dry-run
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes (lançador maxtoken.cmd, hooks, painel, install.ps1)
+        run: python -m unittest discover -s tests -v
+      - name: Hook pelo Git Bash, como o Claude Code roda no Windows
+        shell: bash
+        run: |
+          out=$(echo '{"prompt":"renomeie a variável x para total"}' | sh scripts/mt-python scripts/router_hook.py prompt)
+          echo "$out"
+          echo "$out" | python -c "import json,sys; assert json.load(sys.stdin)['hookSpecificOutput']['additionalContext'].startswith('[router]')"
+      - name: Instalador (simulação)
+        shell: pwsh
+        run: ./install.ps1 -DryRun
+      - name: maxtoken.cmd version
+        shell: cmd
+        run: bin\maxtoken.cmd version

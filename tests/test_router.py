@@ -17,7 +17,7 @@ HOOK = os.path.join(ROOT, "scripts", "router_hook.py")
 def hook(event, payload, **env):
     e = dict(os.environ, **env)
     r = subprocess.run([sys.executable, "-I", HOOK, event], input=json.dumps(payload),
-                       capture_output=True, text=True, env=e, check=True)
+                       capture_output=True, text=True, encoding="utf-8", env=e, check=True)
     return json.loads(r.stdout) if r.stdout.strip() else None
 
 
@@ -78,7 +78,7 @@ class Hooks(unittest.TestCase):
 
     def test_bad_input_never_breaks(self):
         r = subprocess.run([sys.executable, "-I", HOOK, "prompt"], input="not json",
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0)
 
 

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Roda um script Python do MaxToken.IA com o primeiro Python 3.10+ que funcionar.
+# Usado pelos hooks, comandos e pela skill do plugin (Linux, macOS e Git Bash no Windows).
+#
+# Por que não chamar "python3" direto: no Windows, "python3" costuma ser só o atalho da
+# Microsoft Store, que existe no PATH mas não roda nada. Aqui cada candidato é testado
+# de verdade, e o escolhido fica guardado para as próximas chamadas.
+#
+# Uso: sh mt-python SCRIPT.py [argumentos...]
+# Variável: MT_PYTHON força o interpretador (caminho completo).
+cache="${MT_STATE_DIR:-$HOME/.cache/maxtoken}/python"
+probe='import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'
+where='import sys; print(sys.executable.replace("\\", "/"))'
+
+py="${MT_PYTHON:-}"
+if [ -z "$py" ] && [ -r "$cache" ]; then
+  IFS= read -r py < "$cache" || true
+  [ -n "$py" ] && [ -f "$py" ] || py=""
+fi
+if [ -z "$py" ]; then
+  for c in python3 python "py -3"; do
+    # shellcheck disable=SC2086  # "py -3" precisa virar dois argumentos
+    if $c -c "$probe" >/dev/null 2>&1; then
+      py="$($c -c "$where" 2>/dev/null)"
+      [ -n "$py" ] || continue
+      mkdir -p "$(dirname "$cache")" 2>/dev/null && printf '%s\n' "$py" > "$cache" 2>/dev/null
+      break
+    fi
+  done
+fi
+if [ -z "$py" ]; then
+  echo "maxtoken: Python 3.10+ não encontrado. Instale em https://www.python.org/downloads/ (no Windows, marque \"Add python.exe to PATH\")." >&2
+  exit 0  # nunca quebra a sessão do Claude Code
+fi
+exec "$py" -I -X utf8 "$@"

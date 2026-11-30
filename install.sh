@@ -19,9 +19,16 @@ for a in "$@"; do
 done
 run() { if [ "$DRY" -eq 1 ]; then printf '+ %s\n' "$*"; else "$@"; fi; }
 
-for c in python3 git; do
-  command -v "$c" >/dev/null || { echo "✘ $c não encontrado: é necessário para o MaxToken.IA." >&2; exit 1; }
-done
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    echo "No Windows, use o instalador do PowerShell:" >&2
+    echo "  irm https://raw.githubusercontent.com/carlos-dataengineer/MaxToken.IA/main/install.ps1 | iex" >&2
+    exit 1 ;;
+esac
+
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null \
+  || { echo "✘ Python 3.10+ não encontrado (python3): é necessário para o MaxToken.IA." >&2; exit 1; }
+command -v git >/dev/null || { echo "✘ git não encontrado: é necessário para o MaxToken.IA." >&2; exit 1; }
 
 # Rodando de um clone? Senão (curl | bash), clona ou atualiza em MAXTOKEN_HOME.
 SRC=""
@@ -37,7 +44,7 @@ else
 fi
 
 run mkdir -p "$DEST"
-run chmod +x "$SRC/bin/maxtoken" "$SRC/install.sh"
+run chmod +x "$SRC/bin/maxtoken" "$SRC/install.sh" "$SRC/scripts/mt-python"
 run ln -sf "$SRC/bin/maxtoken" "$DEST/maxtoken"
 [ "$DRY" -eq 1 ] && { echo "(simulação: nada foi alterado)"; exit 0; }
 

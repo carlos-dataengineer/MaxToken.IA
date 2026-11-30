@@ -1,0 +1,6 @@
+# Finais de linha estáveis em qualquer sistema: scripts de shell e Python com LF
+# (o bash do Linux/macOS e o Git Bash quebram com CRLF), arquivos .cmd com CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary

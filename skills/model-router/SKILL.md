@@ -18,7 +18,7 @@ O hook `UserPromptSubmit` já injeta uma linha `[router] Lx ...`. Para classific
 outra tarefa (por ex. uma sub-tarefa de um plano):
 
 ```bash
-python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/model-router/scripts/classify.py" "<tarefa>"
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/mt-python" "${CLAUDE_PLUGIN_ROOT}/skills/model-router/scripts/classify.py" "<tarefa>"
 ```
 
 | Nível | Exemplo | Onde executar |

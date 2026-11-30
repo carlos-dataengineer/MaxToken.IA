@@ -4,7 +4,7 @@
 Criada pelo install.sh e pelo `maxtoken update`; pode ser regerada com
 `maxtoken report`. Uso: install_report.py [arquivo.html] [--open]
 """
-import html, os, sys, time, webbrowser
+import html, os, pathlib, sys, time, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -17,7 +17,7 @@ LEVEL = {"critico": ("critical", "Crítico"), "atencao": ("warning", "Atenção"
 def version():
     import json
     try:
-        with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as fh:
+        with open(os.path.join(ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
             return json.load(fh).get("version", "?")
     except (OSError, ValueError):
         return "?"
@@ -134,10 +134,15 @@ def main():
     print(out)
     if "--open" in sys.argv:
         try:
-            webbrowser.open("file://" + os.path.abspath(out))
+            webbrowser.open(pathlib.Path(out).resolve().as_uri())
         except Exception:  # noqa: BLE001
             pass
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()

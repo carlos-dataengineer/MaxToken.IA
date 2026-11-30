@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" session-start"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/mt-python\" \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" session-start"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" prompt"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/mt-python\" \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" prompt"
           }
         ]
       }
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit rate_limit"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/mt-python\" \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit rate_limit"
           }
         ]
       },
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit billing_error"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/mt-python\" \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit billing_error"
           }
         ]
       },
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit server_error"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/mt-python\" \"${CLAUDE_PLUGIN_ROOT}/scripts/router_hook.py\" limit server_error"
           }
         ]
       }

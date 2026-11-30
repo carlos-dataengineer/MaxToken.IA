@@ -4,6 +4,28 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+### Adicionado
+- **Suporte nativo ao Windows 10/11**, sem WSL:
+  - `install.ps1`: instalador de uma linha (`irm … | iex`) com `-DryRun`. Cria `maxtoken.cmd` (cmd e PowerShell) e `maxtoken` (Git Bash) e põe a pasta no PATH do usuário.
+  - `bin/maxtoken.cmd`: lançador para cmd e PowerShell.
+  - Notificação do sistema no Windows quando o Claude para.
+  - Job de CI em `windows-latest`: testes completos, hook pelo Git Bash, `install.ps1 -DryRun` e `maxtoken.cmd`.
+- `scripts/mt-python`: os hooks, os comandos e a skill acham sozinhos um Python 3.10+ que funcione (`python3`, `python` ou `py -3`) e guardam a escolha. `MT_PYTHON` força um caminho.
+- `MT_PROFILE_BUDGET`: limite de tempo (padrão 4 s) para medir o projeto.
+
+### Alterado
+- A lógica do lançador saiu do bash e foi para `scripts/launcher.py`, a mesma em Linux, macOS e Windows. `bin/maxtoken` agora só chama esse arquivo.
+- Todos os arquivos e saídas usam UTF-8 explicitamente: no Windows, acentos e símbolos (▶, ⚠️) quebravam os hooks.
+- Requisito mínimo: Python 3.10.
+
+### Corrigido
+- O `SessionStart` podia levar minutos em pastas enormes (por exemplo, a pasta do usuário inteira). Agora a medição para no limite de tempo.
+- `maxtoken doctor` encontra o Claude Code instalado como `claude.cmd` no Windows.
+- O `/router-status` aceita caminhos do Git Bash (`/c/Users/...`).
+- A página de instalação abre com o endereço de arquivo correto no Windows.
+
 ## [0.1.0] - 2026-11-28
 
 ### Adicionado
@@ -40,5 +62,6 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Aba "IAs e ganhos" no painel: economia por roteamento, cache e IAs reservas, ganho por modelo, IAs acessadas em ordem e modelos disponíveis no gateway.
 - Ícone do plugin, modelos de issue/PR, Dependabot para GitHub Actions.
 
-[Unreleased]: https://github.com/carlos-dataengineer/MaxToken.IA/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/carlos-dataengineer/MaxToken.IA/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/carlos-dataengineer/MaxToken.IA/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/carlos-dataengineer/MaxToken.IA/releases/tag/v0.1.0

@@ -10,7 +10,7 @@ class InstallReport(unittest.TestCase):
         env = dict(os.environ, OMNIROUTE_API_KEY="segredo-xyz", MT_CONFIG="/nao/existe.json",
                    MT_STATE_DIR=tempfile.mkdtemp(), MT_CLAUDE_PROJECTS=tempfile.mkdtemp())
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "install_report.py"), out],
-                           env=env, capture_output=True, text=True, timeout=60)
+                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(out, encoding="utf-8") as fh:
             page = fh.read()
@@ -20,6 +20,7 @@ class InstallReport(unittest.TestCase):
 
 
 class ReleasePackage(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "build_release.sh roda no CI de release (Linux)")
     def test_zip_and_checksum(self):
         if not os.path.isdir(os.path.join(ROOT, ".git")):
             self.skipTest("precisa de um clone git")

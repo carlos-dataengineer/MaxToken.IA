@@ -30,7 +30,7 @@ MaxToken.IA já entrega como plugin.
 
 ## v0.4 — Integrações e segurança
 
-- [ ] Versão nativa do lançador para PowerShell (Windows)
+- [x] Windows nativo: lançador `maxtoken.cmd`, instalador `install.ps1` e hooks pelo Git Bash (v0.2.0)
 - [ ] Notificações por canal (Slack, Telegram) quando o Claude parar
 - [ ] Redação de dados sensíveis na exportação CSV
 

@@ -11,7 +11,7 @@ novos sinais, suporte a outros idiomas, documentação e correções.
    ```bash
    python3 -m unittest discover -s tests -v
    ruff check scripts tests skills
-   shellcheck bin/maxtoken install.sh
+   shellcheck bin/maxtoken install.sh scripts/mt-python
    claude plugin validate .
    ```
 4. Use [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`...).

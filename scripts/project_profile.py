@@ -14,10 +14,15 @@ SKIP = {".git","node_modules","dist","build",".next","venv",".venv","__pycache__
         "target","vendor",".claude",".idea",".vscode","coverage"}
 SENSITIVE = re.compile(r"(payment|billing|stripe|auth|oauth|crypto|wallet|bank|medical|hipaa|kyc|pix)", re.I)
 
-def scan(root, max_files=20000):
+def scan(root, max_files=20000, budget=None):
+    """Varre o projeto; para no limite de arquivos ou de tempo (MT_PROFILE_BUDGET, padrão 4 s),
+    para não atrasar o início da sessão em pastas enormes (ex.: a pasta do usuário inteira)."""
+    budget = float(os.environ.get("MT_PROFILE_BUDGET", "4")) if budget is None else budget
+    deadline = time.monotonic() + budget
     files = lines = 0; langs = {}; infra = set(); tests = 0; sensitive = set(); pkgs = 0
     for d, dirs, fs in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP]
+        if time.monotonic() > deadline: break
         for f in fs:
             low = f.lower()
             if low in ("dockerfile","docker-compose.yml","compose.yaml") or low.endswith((".tf",".tfvars")): infra.add("docker/terraform")
@@ -61,20 +66,22 @@ def profile_cached(root, force=False, ttl=86400):
     cache = os.path.join(state, "profiles", key + ".json")
     if not force:
         try:
-            with open(cache) as fh: p = json.load(fh)
+            with open(cache, encoding="utf-8") as fh: p = json.load(fh)
             if time.time() - p.get("updated", 0) < ttl:
                 return p
         except (OSError, ValueError): pass
     p = profile(root)
     try:
         os.makedirs(os.path.dirname(cache), exist_ok=True)
-        with open(cache, "w") as fh: json.dump(p, fh)
+        with open(cache, "w", encoding="utf-8") as fh: json.dump(p, fh)
     except OSError: pass
     return p
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     root = args[0] if args else os.getcwd()
+    if os.name == "nt" and re.match(r"^/[a-zA-Z](/|$)", root):  # Git Bash: /c/Users/... -> C:/Users/...
+        root = root[1].upper() + ":/" + root[3:]
     p = profile_cached(root, force="--force" in sys.argv)
     if "--model" in sys.argv:
         print(p["main_model"])
@@ -84,4 +91,9 @@ def main():
         print(json.dumps(p))
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()

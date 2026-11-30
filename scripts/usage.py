@@ -71,7 +71,7 @@ if os.environ.get("MT_FALLBACK_FAST_MODEL"):
 def load_config():
     cfg = json.loads(json.dumps(DEFAULT_CONFIG))
     try:
-        with open(config_path()) as fh:
+        with open(config_path(), encoding="utf-8") as fh:
             cfg.update(json.load(fh))
     except (OSError, ValueError):
         pass
@@ -127,7 +127,7 @@ def _parse_file(path):
             cc = u.get("cache_creation") or {}
             recs.append({
                 "ts": ts, "model": m.get("model") or "?", "session": d.get("sessionId"),
-                "project": os.path.basename((d.get("cwd") or "").rstrip("/")) or "?",
+                "project": os.path.basename((d.get("cwd") or "").rstrip("/\\").replace("\\", "/")) or "?",
                 "sub": bool(d.get("isSidechain") or side),
                 "in": u.get("input_tokens", 0) or 0, "out": u.get("output_tokens", 0) or 0,
                 "cr": u.get("cache_read_input_tokens", 0) or 0,
@@ -164,7 +164,7 @@ def cost(r, cfg, prices=None):
 def load_events():
     ev = []
     try:
-        with open(events_path()) as fh:
+        with open(events_path(), encoding="utf-8") as fh:
             for line in fh:
                 try:
                     ev.append(json.loads(line))
@@ -643,7 +643,7 @@ def make_demo(root):
             sug = {"L1": None, "L2": "haiku", "L3": "sonnet", "L4": "opus", "L5": "opus"}[lvl]
             events.append({"ts": ts, "event": "route", "level": lvl, "suggested": sug,
                            "main": "opus" if "opus" in main else "sonnet"})
-        with open(os.path.join(proj_dir, sid + ".jsonl"), "w") as fh:
+        with open(os.path.join(proj_dir, sid + ".jsonl"), "w", encoding="utf-8") as fh:
             for ln in lines:
                 fh.write(json.dumps(ln) + "\n")
     # sessão em andamento: respostas ao longo da última hora
@@ -663,7 +663,7 @@ def make_demo(root):
         lvl = rnd.choices(["L1", "L2", "L3", "L4"], [3, 4, 3, 1])[0]
         events.append({"ts": ts, "event": "route", "level": lvl, "main": "sonnet",
                        "suggested": {"L1": None, "L2": "haiku", "L3": "sonnet", "L4": "opus"}[lvl]})
-    with open(os.path.join(proj_dir, "demo-agora.jsonl"), "w") as fh:
+    with open(os.path.join(proj_dir, "demo-agora.jsonl"), "w", encoding="utf-8") as fh:
         for ln in lines:
             fh.write(json.dumps(ln) + "\n")
     events.append({"ts": now - 3600, "event": "session", "model": "sonnet"})
@@ -671,7 +671,7 @@ def make_demo(root):
     # o limite acontece no pico real da janela de 5 h dos últimos 7 dias (como na vida real)
     pts = []
     for fn in os.listdir(proj_dir):
-        with open(os.path.join(proj_dir, fn)) as fh:
+        with open(os.path.join(proj_dir, fn), encoding="utf-8") as fh:
             for ln in fh:
                 d = json.loads(ln)
                 u = d["message"]["usage"]
@@ -699,14 +699,14 @@ def make_demo(root):
         lines.append({"type": "assistant", "sessionId": "demo-fallback", "cwd": "/home/dev/loja-api", "isSidechain": False,
                       "timestamp": datetime.fromtimestamp(t0 + i * 150, timezone.utc).isoformat().replace("+00:00", "Z"),
                       "message": {"id": f"fb-{i}", "model": model, "usage": usage}})
-    with open(os.path.join(proj_dir, "demo-fallback.jsonl"), "w") as fh:
+    with open(os.path.join(proj_dir, "demo-fallback.jsonl"), "w", encoding="utf-8") as fh:
         for ln in lines:
             fh.write(json.dumps(ln) + "\n")
     events.append({"ts": limit_ts, "event": "limit", "kind": "rate_limit"})
     events.append({"ts": limit_ts + 30, "event": "fallback", "model": "auto/coding:free"})
     events.sort(key=lambda e: e["ts"])
     os.makedirs(os.path.join(root, "state"), exist_ok=True)
-    with open(os.path.join(root, "state", "events.jsonl"), "w") as fh:
+    with open(os.path.join(root, "state", "events.jsonl"), "w", encoding="utf-8") as fh:
         for e in events:
             fh.write(json.dumps(e) + "\n")
     print(f"Dados de demonstração em {root}. Rode com:\n"
@@ -733,10 +733,10 @@ def demo_live(root, interval=4.0):
             line = {"type": "assistant", "sessionId": "demo-agora", "cwd": "/home/dev/" + rnd.choice(projects),
                     "isSidechain": sub, "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     "message": {"id": f"live-{time.time()}-{i}", "model": model, "usage": usage}}
-            with open(path, "a") as fh:
+            with open(path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(line) + "\n")
             lvl = rnd.choices(["L1", "L2", "L3", "L4", "L5"], [3, 4, 3, 2, 1])[0]
-            with open(ev_path, "a") as fh:
+            with open(ev_path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"ts": time.time(), "event": "route", "level": lvl, "main": "sonnet",
                                      "suggested": {"L1": None, "L2": "haiku", "L3": "sonnet", "L4": "opus", "L5": "opus"}[lvl]}) + "\n")
             i += 1
@@ -762,6 +762,11 @@ def brief(s):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     if len(sys.argv) > 2 and sys.argv[1] == "--demo":
         make_demo(sys.argv[2])
     elif len(sys.argv) > 2 and sys.argv[1] == "--demo-live":

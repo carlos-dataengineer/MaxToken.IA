@@ -74,10 +74,10 @@ Componentes:
 
 | Peça | Arquivo | Função |
 |---|---|---|
-| Lançador | `bin/maxtoken` | Escolhe o modelo pelo projeto, abre o Claude e, se o limite estourar, oferece o fallback. |
+| Lançador | `bin/maxtoken` (Linux/macOS), `bin/maxtoken.cmd` (Windows) → `scripts/launcher.py` | Escolhe o modelo pelo projeto, abre o Claude e, se o limite estourar, oferece o fallback. A lógica é a mesma nos três sistemas. |
 | Perfil do projeto | `scripts/project_profile.py` | Mede a complexidade do repositório (cache de 24 h em `~/.cache/maxtoken`). |
 | Classificador | `skills/model-router/scripts/classify.py` | Classifica o pedido em L1–L5 por sinais ponderados (PT e EN). |
-| Hooks | `hooks/hooks.json` → `scripts/router_hook.py` | `SessionStart` (política + aviso de fallback), `UserPromptSubmit` (dica de roteamento), `StopFailure` (marca o estouro). |
+| Hooks | `hooks/hooks.json` → `scripts/mt-python` → `scripts/router_hook.py` | `SessionStart` (política + aviso de fallback), `UserPromptSubmit` (dica de roteamento), `StopFailure` (marca o estouro). |
 | Subagentes | `agents/mt-fast.md`, `mt-balanced.md`, `mt-deep.md` | Executores Haiku, Sonnet e Opus com saída curta e protocolo `ESCALAR:`. |
 | Skill | `skills/model-router/SKILL.md` | Ensina o Claude a delegar bem (prompt autocontido, resposta curta, verificação). |
 | Comando | `/router-status` | Mostra nível do projeto, modelo e modo (Claude ou fallback). |
@@ -86,8 +86,11 @@ Componentes:
 ## Requisitos
 
 - [Claude Code](https://code.claude.com/docs) com suporte a plugins
-- `python3` 3.10+ (somente biblioteca padrão)
-- `bash` e `curl` (macOS, Linux ou WSL)
+- Python 3.10+ (somente biblioteca padrão)
+- **Linux ou macOS:** `bash`, `curl` e `git`
+- **Windows 10/11:** PowerShell e [Git for Windows](https://git-scm.com/download/win), que o Claude Code no Windows já usa.
+  No instalador do Python, marque **"Add python.exe to PATH"**. O atalho `python3` da Microsoft Store não serve,
+  e o MaxToken.IA o ignora sozinho.
 - Opcional, para o fallback: [OmniRoute](https://github.com/cheaper-inference/OmniRoute) (Node.js 22+)
 
 ## Instalação passo a passo
@@ -115,7 +118,20 @@ Reinicie o Claude Code. Os hooks, agentes, a skill e o comando `/router-status` 
 
 ### 2. Instalar o lançador `maxtoken` (regras 1 e 3)
 
-O lançador é o que escolhe o modelo da sessão e conduz o fallback. Instale em uma linha:
+O lançador é o que escolhe o modelo da sessão e conduz o fallback.
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/carlos-dataengineer/MaxToken.IA/main/install.ps1 | iex
+```
+
+Isso clona o projeto em `%USERPROFILE%\.maxtoken`, cria `maxtoken.cmd` (para cmd e PowerShell) e `maxtoken`
+(para o Git Bash) em `%USERPROFILE%\.local\bin` e coloca essa pasta no PATH do seu usuário, se ainda não estiver.
+Abra um terminal novo depois. Para só ver o que seria feito: baixe o `install.ps1` e rode
+`powershell -ExecutionPolicy Bypass -File install.ps1 -DryRun`.
+
+**Linux e macOS:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/MaxToken.IA/main/install.sh | bash
@@ -148,6 +164,8 @@ maxtoken
 
 Você verá algo como `▶ maxtoken: Claude sonnet (projeto L2: 22 arquivos, 3006 linhas)`. Dentro da sessão, rode `/router-status`.
 
+No Windows é igual, no PowerShell ou no cmd: `cd C:\caminho\do\projeto` e depois `maxtoken`.
+
 Para conferir a instalação inteira:
 
 ```bash
@@ -179,6 +197,12 @@ Anthropic, combos e failover automático entre provedores.
 
    ```bash
    export OMNIROUTE_API_KEY="cole-sua-chave-aqui"
+   ```
+
+   No Windows, grave a chave para o seu usuário e abra um terminal novo:
+
+   ```powershell
+   setx OMNIROUTE_API_KEY "cole-sua-chave-aqui"
    ```
 
 4. (Opcional) Liste reservas em ordem em `~/.config/maxtoken/config.json` (campo `reserves`).
@@ -281,8 +305,10 @@ O MaxToken.IA gera dois artefatos:
 Para conferir um pacote baixado:
 
 ```bash
-sha256sum -c maxtoken-0.1.0.zip.sha256
+sha256sum -c maxtoken-0.2.0.zip.sha256
 ```
+
+No Windows, compare o resultado de `Get-FileHash maxtoken-0.2.0.zip` com o conteúdo do `.sha256`.
 
 ## Economia extra (opcional)
 
@@ -406,6 +432,11 @@ mkdir -p ~/.config/maxtoken && cp ~/.maxtoken/config.example.json ~/.config/maxt
 | `MT_DASHBOARD_PORT` | `8787` | Porta do painel. |
 | `MT_CONFIG` | `~/.config/maxtoken/config.json` | Arquivo de orçamentos, reservas e preços. |
 | `MT_CLAUDE_PROJECTS` | `~/.claude/projects` | De onde o painel lê o uso do Claude Code. |
+| `MT_PYTHON` | detectado | Caminho do Python usado pelo lançador e pelos hooks (Python 3.10+). |
+| `MT_PROFILE_BUDGET` | `4` | Tempo máximo, em segundos, para medir o projeto. Evita atrasar a sessão em pastas enormes. |
+
+No Windows, `~` é a sua pasta de usuário (`%USERPROFILE%`): o config fica em
+`%USERPROFILE%\.config\maxtoken\config.json` e o cache em `%USERPROFILE%\.cache\maxtoken`.
 
 ## Níveis de complexidade
 
@@ -459,11 +490,11 @@ git clone https://github.com/carlos-dataengineer/MaxToken.IA.git && cd maxtoken
 ```
 
 ```bash
-python3 -m unittest discover -s tests -v   # 29 testes: classificador, perfil, hooks, lançador, fallback, doctor, instalador e painel
+python3 -m unittest discover -s tests -v   # 40 testes: classificador, perfil, hooks, lançador, fallback, doctor, instaladores e painel
 ```
 
 ```bash
-ruff check scripts tests skills && shellcheck bin/maxtoken install.sh
+ruff check scripts tests skills && shellcheck bin/maxtoken install.sh scripts/mt-python
 ```
 
 ```bash
@@ -484,6 +515,12 @@ claude plugin uninstall maxtoken@maxtoken-marketplace
 
 ```bash
 rm -f ~/.local/bin/maxtoken && rm -rf ~/.maxtoken ~/.cache/maxtoken
+```
+
+No Windows (PowerShell):
+
+```powershell
+Remove-Item "$HOME\.local\bin\maxtoken.cmd", "$HOME\.local\bin\maxtoken"; Remove-Item -Recurse "$HOME\.maxtoken", "$HOME\.cache\maxtoken"
 ```
 
 ## Referências

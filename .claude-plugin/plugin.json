@@ -1,7 +1,7 @@
 {
   "name": "maxtoken",
   "displayName": "MaxToken.IA",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Claude primeiro: escolhe o modelo Claude certo pela complexidade do projeto e da tarefa, e so recorre a outros modelos (via OmniRoute) quando o limite do Claude estoura - sempre avisando.",
   "license": "MIT",
   "keywords": [

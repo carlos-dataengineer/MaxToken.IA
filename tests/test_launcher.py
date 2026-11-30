@@ -1,16 +1,20 @@
-"""Testa o lançador bin/maxtoken ponta a ponta com um `claude` falso
-e um OmniRoute falso (servidor HTTP local)."""
-import http.server, json, os, stat, subprocess, tempfile, threading, unittest
+"""Testa o lançador ponta a ponta com um `claude` falso e um OmniRoute falso
+(servidor HTTP local). No Linux/macOS usa bin/maxtoken; no Windows, bin/maxtoken.cmd."""
+import http.server, json, os, stat, subprocess, sys, tempfile, threading, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LAUNCHER = os.path.join(ROOT, "bin", "maxtoken")
+WINDOWS = os.name == "nt"
+LAUNCHER = os.path.join(ROOT, "bin", "maxtoken.cmd" if WINDOWS else "maxtoken")
 HOOK = os.path.join(ROOT, "scripts", "router_hook.py")
 
-FAKE = """#!/usr/bin/env bash
-echo "CALL args=[$*] mode=$MT_MODE model=${ANTHROPIC_MODEL:-} base=${ANTHROPIC_BASE_URL:-} haiku=${ANTHROPIC_DEFAULT_HAIKU_MODEL:-} apikey=${ANTHROPIC_API_KEY:-none} advisor_off=${CLAUDE_CODE_DISABLE_ADVISOR_TOOL:-0}"
-if [[ "$MT_MODE" == claude && -n "${SIMULATE_LIMIT:-}" ]]; then
-  echo '{"session_id":"x"}' | python3 -I "%s" limit "$SIMULATE_LIMIT"
-fi
+# `claude` falso em Python (roda igual em qualquer sistema)
+FAKE = """import os, subprocess, sys
+e = os.environ.get
+print(f"CALL args=[{' '.join(sys.argv[1:])}] mode={e('MT_MODE')} model={e('ANTHROPIC_MODEL', '')} "
+      f"base={e('ANTHROPIC_BASE_URL', '')} haiku={e('ANTHROPIC_DEFAULT_HAIKU_MODEL', '')} "
+      f"apikey={e('ANTHROPIC_API_KEY') or 'none'} advisor_off={e('CLAUDE_CODE_DISABLE_ADVISOR_TOOL', '0')}", flush=True)
+if e("MT_MODE") == "claude" and e("SIMULATE_LIMIT"):
+    subprocess.run([sys.executable, "-I", %r, "limit", e("SIMULATE_LIMIT")], input='{"session_id":"x"}', text=True, encoding="utf-8")
 """ % HOOK
 
 
@@ -31,10 +35,18 @@ def omniroute(models):
 class Launcher(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        self.fake = os.path.join(self.tmp, "claude")
-        with open(self.fake, "w") as fh:
+        fake_py = os.path.join(self.tmp, "fake_claude.py")
+        with open(fake_py, "w", encoding="utf-8") as fh:
             fh.write(FAKE)
-        os.chmod(self.fake, os.stat(self.fake).st_mode | stat.S_IEXEC)
+        if WINDOWS:
+            self.fake = os.path.join(self.tmp, "claude.cmd")
+            with open(self.fake, "w") as fh:
+                fh.write(f'@"{sys.executable}" "{fake_py}" %*\n')
+        else:
+            self.fake = os.path.join(self.tmp, "claude")
+            with open(self.fake, "w") as fh:
+                fh.write(f"#!/bin/sh\nexec '{sys.executable}' '{fake_py}' \"$@\"\n")
+            os.chmod(self.fake, os.stat(self.fake).st_mode | stat.S_IEXEC)
         self.cfg = os.path.join(self.tmp, "config.json")
         self.env = dict(os.environ, CLAUDE_BIN=self.fake, MT_STATE_DIR=os.path.join(self.tmp, "st"),
                         MT_CONFIG=self.cfg, MT_CLAUDE_PROJECTS=os.path.join(self.tmp, "proj"), MT_NOTIFY="0",
@@ -43,8 +55,8 @@ class Launcher(unittest.TestCase):
             self.env.pop(k, None)
 
     def run_launcher(self, *args, **env):
-        return subprocess.run([LAUNCHER, *args], cwd=self.tmp, env=dict(self.env, **env),
-                              capture_output=True, text=True, timeout=60)
+        return subprocess.run([LAUNCHER, *args], cwd=self.tmp, env=dict(self.env, **env), stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
 
     def with_gateway(self, models=("glm-5.2",), reserves=None):
         srv = omniroute(models)
@@ -143,6 +155,7 @@ class Launcher(unittest.TestCase):
 
 
 class Installer(unittest.TestCase):
+    @unittest.skipIf(WINDOWS, "install.sh é para Linux/macOS")
     def test_dry_run_changes_nothing(self):
         d = tempfile.mkdtemp()
         r = subprocess.run([os.path.join(ROOT, "install.sh"), "--dry-run"], env=dict(os.environ, PREFIX=d),
@@ -150,6 +163,17 @@ class Installer(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("ln -sf", r.stdout)
         self.assertEqual(os.listdir(d), [])
+
+    @unittest.skipUnless(WINDOWS, "install.ps1 é para Windows")
+    def test_powershell_dry_run_changes_nothing(self):
+        d = os.path.join(tempfile.mkdtemp(), "bin")
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                            os.path.join(ROOT, "install.ps1"), "-DryRun"], env=dict(os.environ, PREFIX=d),
+                           capture_output=True, text=True, errors="replace", timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("maxtoken.cmd", r.stdout)
+        self.assertIn("simulacao", r.stdout)
+        self.assertFalse(os.path.exists(d))
 
 
 class Doctor(unittest.TestCase):
@@ -161,8 +185,8 @@ class Doctor(unittest.TestCase):
                 {"scope": "user", "version": "0.1.0", "installPath": "/x"}]}}, fh)
         env = dict(os.environ, CLAUDE_CONFIG_DIR=cfg, MT_CONFIG="/nao/existe.json",
                    MT_STATE_DIR=tempfile.mkdtemp(), MT_CLAUDE_PROJECTS=tempfile.mkdtemp())
-        r = subprocess.run(["python3", "-I", os.path.join(ROOT, "scripts", "doctor.py"), "--json"],
-                           env=env, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "doctor.py"), "--json"],
+                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
         rep = json.loads(r.stdout)
         self.assertTrue(rep["plugin_installed"])
         self.assertEqual(rep["plugin"]["version"], "0.1.0")
@@ -170,8 +194,8 @@ class Doctor(unittest.TestCase):
     def test_json_report_has_no_secrets(self):
         env = dict(os.environ, OMNIROUTE_API_KEY="segredo-123", MT_CONFIG="/nao/existe.json",
                    MT_STATE_DIR=tempfile.mkdtemp(), MT_CLAUDE_PROJECTS=tempfile.mkdtemp())
-        r = subprocess.run(["python3", "-I", os.path.join(ROOT, "scripts", "doctor.py"), "--json"],
-                           env=env, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "doctor.py"), "--json"],
+                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("segredo-123", r.stdout)
         rep = json.loads(r.stdout)

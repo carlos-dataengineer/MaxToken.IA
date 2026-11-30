@@ -47,7 +47,7 @@ def log_event(**ev):
     try:
         os.makedirs(STATE_DIR, exist_ok=True)
         ev["ts"] = time.time()
-        with open(os.path.join(STATE_DIR, "events.jsonl"), "a") as fh:
+        with open(os.path.join(STATE_DIR, "events.jsonl"), "a", encoding="utf-8") as fh:
             fh.write(json.dumps(ev) + "\n")
     except OSError:
         pass
@@ -83,6 +83,15 @@ def notify(title, body):
                            timeout=3, capture_output=True)
         elif shutil.which("notify-send"):
             subprocess.run(["notify-send", title, body], timeout=3, capture_output=True)
+        elif os.name == "nt" and shutil.which("powershell"):
+            q = lambda s: "'" + s.replace("'", "''") + "'"  # noqa: E731
+            ps = ("Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing;"
+                  "$n = New-Object System.Windows.Forms.NotifyIcon; $n.Icon = [System.Drawing.SystemIcons]::Warning;"
+                  f"$n.Visible = $true; $n.ShowBalloonTip(8000, {q(title)}, {q(body)}, 'Warning');"
+                  "Start-Sleep -Seconds 8; $n.Dispose()")
+            subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:  # noqa: BLE001
         pass
 
@@ -152,7 +161,7 @@ def limit(data, kind="rate_limit"):
     run = os.environ.get("MT_RUN_ID")
     if run:
         os.makedirs(STATE_DIR, exist_ok=True)
-        with open(os.path.join(STATE_DIR, f"limit-{run}.json"), "w") as fh:
+        with open(os.path.join(STATE_DIR, f"limit-{run}.json"), "w", encoding="utf-8") as fh:
             json.dump({"time": int(time.time()), "kind": kind, "session_id": data.get("session_id")}, fh)
         notify("MaxToken.IA", "O Claude parou (" + kind + "). Saia da sessão (/exit) para ver as opções de reserva.")
     else:
@@ -173,4 +182,9 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()

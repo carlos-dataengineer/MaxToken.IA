@@ -28,7 +28,8 @@ def _version(cmd):
     if not path:
         return {"installed": False}
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        out = subprocess.run([path, *cmd[1:]], capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=10)
         return {"installed": True, "version": (out.stdout or out.stderr).strip().splitlines()[0][:80]}
     except Exception as e:  # noqa: BLE001
         return {"installed": True, "version": None, "error": type(e).__name__}
@@ -38,7 +39,7 @@ def installed_plugin():
     """Lê o registro oficial do Claude Code (plugins/installed_plugins.json)."""
     base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     try:
-        with open(os.path.join(base, "plugins", "installed_plugins.json")) as fh:
+        with open(os.path.join(base, "plugins", "installed_plugins.json"), encoding="utf-8") as fh:
             reg = json.load(fh).get("plugins", {})
     except (OSError, ValueError, AttributeError):
         return None
@@ -55,7 +56,7 @@ def collect():
     cfg_ok = True
     if os.path.exists(cfg_path):
         try:
-            with open(cfg_path) as fh:
+            with open(cfg_path, encoding="utf-8") as fh:
                 json.load(fh)
         except ValueError as e:
             cfg_ok = False
@@ -73,7 +74,9 @@ def collect():
     if not claude["installed"]:
         problems.append(("critico", "Claude Code não encontrado no PATH", "Instale: npm install -g @anthropic-ai/claude-code"))
     if not shutil.which("maxtoken"):
-        problems.append(("atencao", "Comando maxtoken fora do PATH", "Rode install.sh e adicione ~/.local/bin ao PATH."))
+        fix = ("Rode install.ps1 e abra um terminal novo (ele adiciona %USERPROFILE%\\.local\\bin ao PATH)."
+               if os.name == "nt" else "Rode install.sh e adicione ~/.local/bin ao PATH.")
+        problems.append(("atencao", "Comando maxtoken fora do PATH", fix))
     if not plugin:
         problems.append(("atencao", "Plugin não encontrado na configuração do Claude Code",
                          "claude plugin marketplace add carlos-dataengineer/MaxToken.IA && claude plugin install maxtoken@maxtoken-marketplace"))
@@ -146,4 +149,9 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()

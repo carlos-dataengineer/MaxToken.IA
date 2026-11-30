@@ -35,7 +35,7 @@ outros modelos como reserva.
 | 11 | **Compressão de contexto como camada extra:** RTK (resume saídas de comandos) e Headroom (servidor MCP de compressão), instalados com versão fixa e SHA-256 conferido. | `scripts/install.sh` | O doctor detecta os dois e o README traz a seção "Economia extra" com os comandos oficiais. O MaxToken.IA não os instala sozinho, por serem binários de terceiros. |
 | 12 | **Instalador de uma linha** com simulação (`--dry-run`) e comando de atualização. | `scripts/install.sh`, `fcc-update` | `install.sh` funciona via `curl … \| bash`, tem `--dry-run` (testado no CI) e há o `maxtoken update`. |
 | 13 | **Qualidade:** Ruff, verificação de tipos, testes de contrato, smoke e e2e. | `pyproject.toml`, `tests/`, `smoke/`, `e2e/` | Ruff no CI, teste do instalador e testes do lançador ponta a ponta com gateway simulado (29 testes). |
-| 14 | **Avisar fora do terminal.** O FCC tem bot de Discord/Telegram. | `messaging/` | Notificação do sistema (macOS/Linux) quando o Claude para. Desligue com `MT_NOTIFY=0`. |
+| 14 | **Avisar fora do terminal.** O FCC tem bot de Discord/Telegram. | `messaging/` | Notificação do sistema (macOS, Linux e Windows) quando o Claude para. Desligue com `MT_NOTIFY=0`. |
 
 ## O que o FCC não tem e o MaxToken.IA tem
 

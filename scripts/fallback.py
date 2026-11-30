@@ -77,13 +77,13 @@ def plan(kind="rate_limit"):
 def start(model, back_at=None):
     p = state_path()
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w") as fh:
+    with open(p, "w", encoding="utf-8") as fh:
         json.dump({"since": time.time(), "model": model, "claude_back_at": back_at}, fh)
 
 
 def status():
     try:
-        with open(state_path()) as fh:
+        with open(state_path(), encoding="utf-8") as fh:
             return json.load(fh)
     except (OSError, ValueError):
         return {}
@@ -118,4 +118,9 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: terminal e pipes não usam UTF-8 por padrão
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()
