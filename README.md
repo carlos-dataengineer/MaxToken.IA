@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/carlos-dataengineer/MaxToken.IA/actions/workflows/ci.yml/badge.svg)](https://github.com/carlos-dataengineer/MaxToken.IA/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.9%2B-3776AB)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
 
 ---
@@ -86,7 +86,7 @@ Componentes:
 ## Requisitos
 
 - [Claude Code](https://code.claude.com/docs) com suporte a plugins
-- `python3` 3.9+ (somente biblioteca padrão)
+- `python3` 3.10+ (somente biblioteca padrão)
 - `bash` e `curl` (macOS, Linux ou WSL)
 - Opcional, para o fallback: [OmniRoute](https://github.com/cheaper-inference/OmniRoute) (Node.js 22+)
 
